@@ -38,26 +38,47 @@ jobs:
       - name: Run tests
         run: npm run test
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: stockagent-api-dist
-          path: dist/
-          retention-days: 7
-
   cd:
-    name: Deploy to Production
+    name: Build, Zip & GitHub Release
     needs: ci
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
-      - name: Trigger Deploy Hook (Render / Railway / Custom)
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies & Build dist
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package dist ZIP
+        run: |
+          zip -r stockagent-api-v1.0.${{ github.run_number }}.zip dist package.json package-lock.json .env.example
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: StockAgent API v1.0.${{ github.run_number }}
+          files: stockagent-api-v1.0.${{ github.run_number }}.zip
+          generate_release_notes: true
+
+      - name: Trigger Deploy Hook (opcional)
         env:
           DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
         run: |
           if [ -z "$DEPLOY_HOOK_URL" ]; then
-            echo "DEPLOY_HOOK_URL no configurado en GitHub Secrets; omitiendo disparo automático."
+            echo "DEPLOY_HOOK_URL no configurado; omitiendo webhook."
             exit 0
           fi
           curl -fsSL -X POST "$DEPLOY_HOOK_URL"

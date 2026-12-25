@@ -58,4 +58,4 @@ La documentación OpenAPI 3.0.3 queda disponible en `/api/v1/openapi.json` y la 
 
 ## CI/CD con GitHub Actions
 
-El workflow [ci-cd.yml](.github/workflows/ci-cd.yml) ejecuta automáticamente `npm ci`, `npm run typecheck`, `npm run build` y `npm run test` en cada `push` o `pull_request` hacia `main`. Al pasar CI en `main`, dispara el despliegue si configuras el secreto `DEPLOY_HOOK_URL` en GitHub (*Settings → Secrets and variables → Actions*).
+El workflow [ci-cd.yml](.github/workflows/ci-cd.yml) ejecuta automáticamente `npm ci`, `npm run typecheck`, `npm run build` y `npm run test` en cada `push` o `pull_request` hacia `main`. Al pasar CI en `main`, el job `cd` compila `dist/`, empaqueta `stockagent-api-v1.0.<run>.zip`, publica un **GitHub Release** y (si existe `DEPLOY_HOOK_URL` en Secrets) dispara el webhook de despliegue.
