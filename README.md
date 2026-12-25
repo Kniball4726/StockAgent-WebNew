@@ -55,3 +55,7 @@ npm start
 > `npm start` levanta el **Monolito Modular** en un único servidor Express en el puerto `3000` (usando `DATABASE_URL` o `DATABASE_URL_<SERVICIO>`).
 
 La documentación OpenAPI 3.0.3 queda disponible en `/api/v1/openapi.json` y la interfaz interactiva Swagger UI en `/api/v1/docs` (habilitable en producción con `API_DOCS_ENABLED=true`).
+
+## CI/CD con GitHub Actions
+
+El workflow [ci-cd.yml](.github/workflows/ci-cd.yml) ejecuta automáticamente `npm ci`, `npm run typecheck`, `npm run build` y `npm run test` en cada `push` o `pull_request` hacia `main`. Al pasar CI en `main`, dispara el despliegue si configuras el secreto `DEPLOY_HOOK_URL` en GitHub (*Settings → Secrets and variables → Actions*).
