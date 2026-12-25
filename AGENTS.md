@@ -27,9 +27,9 @@ Para cambios no triviales, seguir estrictamente las fases:
 Todo desarrollo en este repositorio está sujeto al siguiente contrato no negociable:
 
 1. **Arquitectura modular estricta (prohibido código monolítico):**
-   - Aplicar Principio de Responsabilidad Única (SRP) y composición pura: separar rutas HTTP/controladores, validación de entrada, casos de uso/servicios, repositorios SQL y componentes UI.
-   - Evitar archivos extensos o funciones monolíticas (mantener servicios, repositorios y componentes React acotados y cohesivos; extraer helpers puros cuando una unidad crezca).
-   - Mantener aislamiento estricto entre servicios (`iam`, `inventory`, `orders`, `chat`, `audit`): cero imports directos entre repositorios de distintos servicios y cero joins/FKs cross-schema en Postgres.
+   - Aplicar Principio de Responsabilidad Única (SRP) y composición pura dentro de `src/`: separar `server/`, `connection/`, `routes/v1/`, `controllers/v1/`, `views/`, `middleware/`, `helpers/`, `docs/` y `modules/`.
+   - Evitar archivos extensos o funciones monolíticas (extraer helpers puros cuando una unidad crezca).
+   - Mantener aislamiento estricto entre módulos (`src/modules/{iam,inventory,orders,chat,audit}`): cero imports directos entre repositorios de distintos módulos y cero joins/FKs cross-schema en Postgres.
 2. **Pruebas pertinentes obligatorias:**
    - Ninguna feature ni cambio de lógica se da por terminado sin pruebas unitarias/integración que cubran los casos felices, validaciones SoD (`403`), errores tipados y concurrencia/transacciones aplicables.
    - Ejecutar contra Postgres efímero o mocks aislados; **nunca** mutar la base de producción desde tests.

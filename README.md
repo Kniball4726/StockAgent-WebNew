@@ -1,6 +1,6 @@
 # StockAgent API (Backend MVC)
 
-API REST de **StockAgent**, construida con arquitectura de microservicios (**Node.js + Express + TypeScript**), patrón **MVC** en el API Gateway (`/api/v1/*` + contrato OpenAPI 3.0.3 en `/api/v1/openapi.json`) y **PostgreSQL 17 (Supabase)**, siguiendo **Spec-Driven Development (SDD)**.
+API REST de **StockAgent**, construida como **Monolito Modular MVC** (**Node.js + Express + TypeScript**), contrato OpenAPI 3.0.3 (`/api/v1/openapi.json` y Swagger UI en `/api/v1/docs`) y **PostgreSQL 17 (Supabase)**, siguiendo **Spec-Driven Development (SDD)**.
 
 > El cliente web/escritorio se desarrolla en un repositorio separado que consume esta API.
 
@@ -19,19 +19,20 @@ StockAgent-Web/
 ├── MEMORY.md                         # Memoria viva del proyecto (< 150 líneas)
 ├── package.json                      # Proyecto único Node.js + Express + TypeScript
 ├── tsconfig.json
+├── nodemon.json                      # Recarga automática en desarrollo (tsx + .env)
 ├── db/
 │   ├── README.md
 │   └── migrations/                   # Migraciones SQL 0001..0007 aplicadas en Supabase
 ├── src/
 │   ├── index.ts                      # Arranque único del servidor Express (PORT 3000)
-│   ├── server/                       # app.ts y monolith.ts (servidor Express e inicialización)
+│   ├── server/                       # app.ts, monolith.ts y batería de integración HTTP/MVC
 │   ├── connection/                   # db.ts (pool PostgreSQL aislado por schema y TLS)
 │   ├── controllers/v1/               # 12 controladores MVC
-│   ├── routes/v1/                    # 13 routers Express
+│   ├── routes/v1/                    # 13 routers Express con validación Zod y SoD
 │   ├── views/                        # apiView.ts (respuestas JSON/204 + X-API-Version)
-│   ├── middleware/                   # auth, rateLimiter, security
-│   ├── docs/                         # Contrato OpenAPI 3.0.3 (/api/v1/openapi.json)
-│   ├── helpers/                      # errores, roles, geofence, OMS, chatbot, password, transporte
+│   ├── middleware/                   # auth, rateLimiter, requestLogger, validate, security
+│   ├── docs/                         # OpenAPI 3.0.3 (/api/v1/openapi.json) y Swagger UI (/api/v1/docs)
+│   ├── helpers/                      # errores, roles, schemas Zod, geofence, OMS, chatbot, password, transporte
 │   └── modules/                      # Módulos aislados por schema (iam, inventory, orders, chat, audit)
 └── specs/
     ├── README.md
