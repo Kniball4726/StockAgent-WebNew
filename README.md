@@ -1,0 +1,56 @@
+# StockAgent API (Backend MVC)
+
+API REST de **StockAgent**, construida con arquitectura de microservicios (**Node.js + Express + TypeScript**), patrón **MVC** en el API Gateway (`/api/v1/*` + contrato OpenAPI 3.0.3 en `/api/v1/openapi.json`) y **PostgreSQL 17 (Supabase)**, siguiendo **Spec-Driven Development (SDD)**.
+
+> El cliente web/escritorio se desarrolla en un repositorio separado que consume esta API.
+
+## Principios del proyecto
+
+- **Flujo SDD y Contrato Modular:** Regido por [`AGENTS.md`](AGENTS.md), [`specs/constitution.md`](specs/constitution.md) y [`MEMORY.md`](MEMORY.md).
+- **Aislamiento total del escritorio:** el repositorio original (`Agentes`) es solo referencia de lectura y no se modifica.
+- **Un schema Postgres por servicio:** `iam`, `inventory`, `orders`, `chat`, `audit`. Sin joins ni foreign keys entre schemas; consistencia cross-servicio mediante sagas e idempotencia.
+- **Seguridad y SoD en backend/gateway:** 9 roles (`superadmin`, `master`, `administrador`, `logistica`, `operador`, `picker`, `despachador`, `cadete`, `consulta`), IAM propio compatible con hashes del escritorio, multi-tenancy con RLS y auditoría forense append-only.
+
+## Estructura del proyecto
+
+```text
+StockAgent-Web/
+├── AGENTS.md                         # Guía SDD, contrato modular y registro progresivo de specs
+├── MEMORY.md                         # Memoria viva del proyecto (< 150 líneas)
+├── package.json                      # Proyecto único Node.js + Express + TypeScript
+├── tsconfig.json
+├── db/
+│   ├── README.md
+│   └── migrations/                   # Migraciones SQL 0001..0007 aplicadas en Supabase
+├── src/
+│   ├── index.ts                      # Arranque único del servidor Express (PORT 3000)
+│   ├── server/                       # app.ts y monolith.ts (servidor Express e inicialización)
+│   ├── connection/                   # db.ts (pool PostgreSQL aislado por schema y TLS)
+│   ├── controllers/v1/               # 12 controladores MVC
+│   ├── routes/v1/                    # 13 routers Express
+│   ├── views/                        # apiView.ts (respuestas JSON/204 + X-API-Version)
+│   ├── middleware/                   # auth, rateLimiter, security
+│   ├── docs/                         # Contrato OpenAPI 3.0.3 (/api/v1/openapi.json)
+│   ├── helpers/                      # errores, roles, geofence, OMS, chatbot, password, transporte
+│   └── modules/                      # Módulos aislados por schema (iam, inventory, orders, chat, audit)
+└── specs/
+    ├── README.md
+    ├── constitution.md               # Principios arquitectónicos y de seguridad no negociables
+    ├── templates/                    # Plantillas SDD (spec, plan, tasks, adr)
+    ├── adrs/                         # ADR-0001..ADR-0003
+    └── features/                     # Especificaciones numeradas (031-044)
+```
+
+## Comandos principales
+
+```powershell
+npm run dev
+npm run typecheck
+npm run build
+npm run test
+npm start
+```
+
+> `npm start` levanta el **Monolito Modular** en un único servidor Express en el puerto `3000` (usando `DATABASE_URL` o `DATABASE_URL_<SERVICIO>`).
+
+La documentación OpenAPI 3.0.3 queda disponible en `/api/v1/openapi.json` y la interfaz interactiva Swagger UI en `/api/v1/docs` (habilitable en producción con `API_DOCS_ENABLED=true`).
