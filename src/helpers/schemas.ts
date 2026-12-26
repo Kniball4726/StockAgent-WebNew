@@ -211,6 +211,22 @@ export const updateTenantSchema = z
   })
   .passthrough();
 
+export const upsertTenantIntegrationsSchema = z.object({
+  smtpHost: z.string().trim().optional(),
+  smtpPort: z.number().int().min(1).max(65535).optional(),
+  smtpUser: z.string().trim().optional(),
+  smtpFrom: z.string().trim().optional(),
+  smtpPass: z.string().optional(),
+  telegramChatId: z.string().trim().optional(),
+  telegramBotToken: z.string().optional(),
+  mlSellerId: z.string().trim().optional(),
+  mlClientId: z.string().trim().optional(),
+  mlClientSecret: z.string().optional(),
+  depositoLat: z.number().min(-90).max(90).optional(),
+  depositoLng: z.number().min(-180).max(180).optional(),
+  geofenceMetros: z.number().int().min(10).max(50000).optional(),
+});
+
 export const setStatusSchema = z.object({
   activo: z.boolean().optional(),
   active: z.boolean().optional(),

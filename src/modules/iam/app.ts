@@ -264,6 +264,38 @@ export function createIamApp(
     }
   });
 
+  app.get("/tenants/:id/integrations", async (req, res, next) => {
+    try {
+      const role = req.header("x-actor-role") ?? "";
+      const actorTenantId = Number(req.header("x-tenant-id") ?? 0);
+      const targetTenantId = Number(req.params.id);
+      const isGlobal = role === "superadmin" || role === "master";
+      if (!isGlobal && !(role === "administrador" && actorTenantId === targetTenantId)) {
+        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Acceso denegado a integraciones de otra empresa." });
+      }
+      const integrations = await tenantsRepo.getTenantIntegrations(targetTenantId);
+      return res.json({ integrations });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.put("/tenants/:id/integrations", async (req, res, next) => {
+    try {
+      const role = req.header("x-actor-role") ?? "";
+      const actorTenantId = Number(req.header("x-tenant-id") ?? 0);
+      const targetTenantId = Number(req.params.id);
+      const isGlobal = role === "superadmin" || role === "master";
+      if (!isGlobal && !(role === "administrador" && actorTenantId === targetTenantId)) {
+        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Acceso denegado a integraciones de otra empresa." });
+      }
+      const integrations = await tenantsRepo.upsertTenantIntegrations(targetTenantId, req.body ?? {});
+      return res.json({ integrations });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.patch("/tenants/:id/status", async (req, res, next) => {
     try {
       const role = req.header("x-actor-role") ?? "";
@@ -275,6 +307,38 @@ export function createIamApp(
         Boolean(req.body?.activo)
       );
       return res.json({ tenant });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get("/tenants/:id/integrations", async (req, res, next) => {
+    try {
+      const role = req.header("x-actor-role") ?? "";
+      const actorTenantId = Number(req.header("x-tenant-id") ?? 0);
+      const targetTenantId = Number(req.params.id);
+      const isGlobal = role === "superadmin" || role === "master";
+      if (!isGlobal && !(role === "administrador" && actorTenantId === targetTenantId)) {
+        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Acceso denegado a integraciones de otra empresa." });
+      }
+      const integrations = await tenantsRepo.getTenantIntegrations(targetTenantId);
+      return res.json({ integrations });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.put("/tenants/:id/integrations", async (req, res, next) => {
+    try {
+      const role = req.header("x-actor-role") ?? "";
+      const actorTenantId = Number(req.header("x-tenant-id") ?? 0);
+      const targetTenantId = Number(req.params.id);
+      const isGlobal = role === "superadmin" || role === "master";
+      if (!isGlobal && !(role === "administrador" && actorTenantId === targetTenantId)) {
+        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Acceso denegado a integraciones de otra empresa." });
+      }
+      const integrations = await tenantsRepo.upsertTenantIntegrations(targetTenantId, req.body ?? {});
+      return res.json({ integrations });
     } catch (err) {
       next(err);
     }

@@ -67,6 +67,10 @@ export function buildOpenApiSpec(serverUrl = "/"): Record<string, unknown> {
       "/api/v1/tenants/{id}/status": {
         patch: { summary: "Habilitar o suspender empresa (superadmin / master)", tags: ["Tenants"], security: bearerOrKey, responses: { "200": { description: "Estado actualizado" } } },
       },
+      "/api/v1/tenants/{id}/integrations": {
+        get: { summary: "Consultar integraciones de la empresa", tags: ["Tenants"], security: bearerOrKey, responses: { "200": { description: "Configuración de integraciones" } } },
+        put: { summary: "Guardar integraciones por empresa (SMTP, Telegram, Mercado Libre, Geofencing)", tags: ["Tenants"], security: bearerOrKey, responses: { "200": { description: "Integraciones guardadas" } } },
+      },
       "/api/v1/auditoria": {
         get: { summary: "Consultar bitácora forense (exclusivo master)", tags: ["Auditoría"], security: bearerOrKey, responses: { "200": { description: "Eventos" } } },
       },

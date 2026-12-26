@@ -73,3 +73,5 @@
 - **2026-12-26 · Master Universal y Login Automático (`Spec 047` `Implemented`):**
   - Migración `0009_universal_master_and_global_username.sql` aplicada (`master` con `tenant_id IS NULL`, `idx_users_global_username` único global).
   - `master` solo crea cuentas `administrador` asignadas a un `tenantId`; `administrador` no ve ni puede crear cuentas `master`.
+- **2026-12-26 · Integraciones por Empresa (`Spec 048` `Implemented`):**
+  - Migración `0010_tenant_integrations.sql` aplicada (`iam.tenant_integrations` con RLS); `GET/PUT /api/v1/tenants/:id/integrations` con cifrado AES-256-GCM para secretos.

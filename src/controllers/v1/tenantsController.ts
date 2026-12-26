@@ -121,5 +121,54 @@ export function createTenantsController(deps: TenantsControllerDeps) {
         next(err);
       }
     },
+
+    async getIntegrations(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const id = String(req.params.id ?? "");
+        const { status, body } = await forwardJson(
+          `${deps.iamBaseUrl}/tenants/${encodeURIComponent(id)}/integrations`,
+          {
+            headers: buildInternalHeaders(deps.internalSecret, {
+              "x-actor-role": req.principal?.role ?? "",
+              ...(req.principal?.tenantId ? { "x-tenant-id": String(req.principal.tenantId) } : {}),
+            }),
+          }
+        );
+        sendJson(res, status, body);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async upsertIntegrations(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const id = String(req.params.id ?? "");
+        const { status, body } = await forwardJson(
+          `${deps.iamBaseUrl}/tenants/${encodeURIComponent(id)}/integrations`,
+          {
+            method: "PUT",
+            headers: buildInternalHeaders(deps.internalSecret, {
+              "content-type": "application/json",
+              "x-actor-role": req.principal?.role ?? "",
+              ...(req.principal?.tenantId ? { "x-tenant-id": String(req.principal.tenantId) } : {}),
+            }),
+            body: JSON.stringify(req.body ?? {}),
+          }
+        );
+        if (status === 200) {
+          deps.auditClient.emit({
+            tenantId: Number(id) || (req.principal?.tenantId ?? 1),
+            usuario: req.principal?.username ?? "sistema",
+            rol: req.principal?.role ?? "",
+            accion: "TENANT_INTEGRACIONES_ACTUALIZADAS",
+            detalle: `Integraciones actualizadas para empresa #${id}`,
+            ipOrigen: req.ip ?? null,
+          });
+        }
+        sendJson(res, status, body);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }
