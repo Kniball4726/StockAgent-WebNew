@@ -159,8 +159,9 @@ export function createIamApp(
 
   app.get("/tenants", async (req, res, next) => {
     try {
-      if ((req.header("x-actor-role") ?? "") !== "superadmin") {
-        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Exclusivo superadmin." });
+      const role = req.header("x-actor-role") ?? "";
+      if (role !== "superadmin" && role !== "master") {
+        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Exclusivo superadmin o master." });
       }
       const tenants = await tenantsRepo.listTenants();
       return res.json({ tenants });
@@ -171,8 +172,9 @@ export function createIamApp(
 
   app.post("/tenants", async (req, res, next) => {
     try {
-      if ((req.header("x-actor-role") ?? "") !== "superadmin") {
-        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Exclusivo superadmin." });
+      const role = req.header("x-actor-role") ?? "";
+      if (role !== "superadmin" && role !== "master") {
+        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Exclusivo superadmin o master." });
       }
       const tenant = await tenantsRepo.createTenant({
         slug: String(req.body?.slug ?? ""),
@@ -187,10 +189,27 @@ export function createIamApp(
     }
   });
 
+  app.patch("/tenants/:id", async (req, res, next) => {
+    try {
+      const role = req.header("x-actor-role") ?? "";
+      if (role !== "superadmin" && role !== "master") {
+        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Exclusivo superadmin o master." });
+      }
+      const tenant = await tenantsRepo.updateTenantName(
+        Number(req.params.id),
+        String(req.body?.nombre ?? "")
+      );
+      return res.json({ tenant });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.patch("/tenants/:id/status", async (req, res, next) => {
     try {
-      if ((req.header("x-actor-role") ?? "") !== "superadmin") {
-        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Exclusivo superadmin." });
+      const role = req.header("x-actor-role") ?? "";
+      if (role !== "superadmin" && role !== "master") {
+        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Exclusivo superadmin o master." });
       }
       const tenant = await tenantsRepo.setTenantActive(
         Number(req.params.id),

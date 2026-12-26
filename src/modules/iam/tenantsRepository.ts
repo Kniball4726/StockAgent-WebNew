@@ -113,6 +113,41 @@ export class TenantsRepository {
     });
   }
 
+  async updateTenantName(tenantId: number, nombre: string): Promise<TenantSummary> {
+    const id = Math.trunc(Number(tenantId));
+    const cleanName = nombre.trim();
+    if (!Number.isFinite(id) || id < 1 || !cleanName) {
+      throw new ValidationError("Identificador y nombre de empresa son obligatorios.");
+    }
+
+    return withTransaction(this.pool, async (client) => {
+      const res = await client.query<{
+        id: number;
+        slug: string;
+        nombre: string;
+        activo: boolean;
+        created_at: Date;
+      }>(
+        `UPDATE iam.tenants
+         SET nombre = $2, updated_at = now()
+         WHERE id = $1
+         RETURNING id, slug, nombre, activo, created_at`,
+        [id, cleanName]
+      );
+      if ((res.rowCount ?? 0) === 0) {
+        throw new NotFoundError("Empresa no encontrada.");
+      }
+      const row = res.rows[0];
+      return {
+        id: Number(row.id),
+        slug: row.slug,
+        nombre: row.nombre,
+        activo: row.activo,
+        createdAt: row.created_at.toISOString(),
+      };
+    });
+  }
+
   async setTenantActive(tenantId: number, activo: boolean): Promise<TenantSummary> {
     const id = Math.trunc(Number(tenantId));
     if (!Number.isFinite(id) || id < 1) {

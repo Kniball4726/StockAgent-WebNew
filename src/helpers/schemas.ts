@@ -196,6 +196,12 @@ export const createTenantSchema = z
   })
   .passthrough();
 
+export const updateTenantSchema = z
+  .object({
+    nombre: z.string().trim().min(2, "nombre es obligatorio."),
+  })
+  .passthrough();
+
 export const setStatusSchema = z.object({
   activo: z.boolean().optional(),
   active: z.boolean().optional(),

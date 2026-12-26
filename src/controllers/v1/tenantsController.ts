@@ -48,11 +48,41 @@ export function createTenantsController(deps: TenantsControllerDeps) {
         });
         if (status === 201) {
           deps.auditClient.emit({
-            tenantId: 1,
+            tenantId: req.principal?.tenantId ?? 1,
             usuario: req.principal?.username ?? "superadmin",
-            rol: "superadmin",
+            rol: req.principal?.role ?? "superadmin",
             accion: "TENANT_CREADO",
             detalle: `Empresa creada: ${String(req.body?.slug ?? "")} (${String(req.body?.nombre ?? "")})`,
+            ipOrigen: req.ip ?? null,
+          });
+        }
+        sendJson(res, status, body);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async update(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const id = String(req.params.id ?? "");
+        const { status, body } = await forwardJson(
+          `${deps.iamBaseUrl}/tenants/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            headers: buildInternalHeaders(deps.internalSecret, {
+              "content-type": "application/json",
+              "x-actor-role": req.principal?.role ?? "",
+            }),
+            body: JSON.stringify({ nombre: String(req.body?.nombre ?? "") }),
+          }
+        );
+        if (status === 200) {
+          deps.auditClient.emit({
+            tenantId: req.principal?.tenantId ?? 1,
+            usuario: req.principal?.username ?? "superadmin",
+            rol: req.principal?.role ?? "superadmin",
+            accion: "TENANT_ACTUALIZADO",
+            detalle: `Empresa #${id} renombrada a ${String(req.body?.nombre ?? "")}`,
             ipOrigen: req.ip ?? null,
           });
         }
@@ -78,9 +108,9 @@ export function createTenantsController(deps: TenantsControllerDeps) {
         );
         if (status === 200) {
           deps.auditClient.emit({
-            tenantId: 1,
+            tenantId: req.principal?.tenantId ?? 1,
             usuario: req.principal?.username ?? "superadmin",
-            rol: "superadmin",
+            rol: req.principal?.role ?? "superadmin",
             accion: "TENANT_ESTADO_ACTUALIZADO",
             detalle: `Empresa #${id} activo=${String(Boolean(req.body?.activo))}`,
             ipOrigen: req.ip ?? null,

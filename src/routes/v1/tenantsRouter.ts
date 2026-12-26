@@ -6,7 +6,7 @@ import {
   type VerifyPrincipalFn,
 } from "../../middleware/auth.js";
 import type { AuditClient } from "../../helpers/auditClient.js";
-import { createTenantSchema, setStatusSchema } from "../../helpers/schemas.js";
+import { createTenantSchema, setStatusSchema, updateTenantSchema } from "../../helpers/schemas.js";
 import { validateBody } from "../../middleware/validate.js";
 
 export interface TenantsRouterDeps {
@@ -19,13 +19,14 @@ export interface TenantsRouterDeps {
 export function createTenantsRouter(deps: TenantsRouterDeps): Router {
   const router = Router();
   const requireAuth = createRequireAuth(deps.verifyPrincipal);
-  const requireSuperadmin = createAuditedRoleGuard((ev) => deps.auditClient.emit(ev))("superadmin");
+  const requireTenantAdmin = createAuditedRoleGuard((ev) => deps.auditClient.emit(ev))("superadmin", "master");
   const ctrl = createTenantsController(deps);
 
   router.get("/public", ctrl.listPublic);
-  router.get("/", requireAuth, requireSuperadmin, ctrl.list);
-  router.post("/", requireAuth, requireSuperadmin, validateBody(createTenantSchema), ctrl.create);
-  router.patch("/:id/status", requireAuth, requireSuperadmin, validateBody(setStatusSchema), ctrl.setStatus);
+  router.get("/", requireAuth, requireTenantAdmin, ctrl.list);
+  router.post("/", requireAuth, requireTenantAdmin, validateBody(createTenantSchema), ctrl.create);
+  router.patch("/:id", requireAuth, requireTenantAdmin, validateBody(updateTenantSchema), ctrl.update);
+  router.patch("/:id/status", requireAuth, requireTenantAdmin, validateBody(setStatusSchema), ctrl.setStatus);
 
   return router;
 }

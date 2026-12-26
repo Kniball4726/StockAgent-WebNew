@@ -54,11 +54,14 @@ export function buildOpenApiSpec(serverUrl = "/"): Record<string, unknown> {
         get: { summary: "Listar empresas activas para selector de login", tags: ["Tenants"], responses: { "200": { description: "Empresas activas" } } },
       },
       "/api/v1/tenants": {
-        get: { summary: "Listar empresas (superadmin)", tags: ["Tenants"], security: bearerOrKey, responses: { "200": { description: "Empresas" } } },
-        post: { summary: "Crear empresa y usuario inicial (superadmin)", tags: ["Tenants"], security: bearerOrKey, responses: { "201": { description: "Empresa creada" } } },
+        get: { summary: "Listar empresas (superadmin / master)", tags: ["Tenants"], security: bearerOrKey, responses: { "200": { description: "Empresas" } } },
+        post: { summary: "Crear empresa y usuario inicial (superadmin / master)", tags: ["Tenants"], security: bearerOrKey, responses: { "201": { description: "Empresa creada" } } },
+      },
+      "/api/v1/tenants/{id}": {
+        patch: { summary: "Actualizar nombre de empresa (superadmin / master)", tags: ["Tenants"], security: bearerOrKey, responses: { "200": { description: "Empresa actualizada" } } },
       },
       "/api/v1/tenants/{id}/status": {
-        patch: { summary: "Habilitar o suspender empresa (superadmin)", tags: ["Tenants"], security: bearerOrKey, responses: { "200": { description: "Estado actualizado" } } },
+        patch: { summary: "Habilitar o suspender empresa (superadmin / master)", tags: ["Tenants"], security: bearerOrKey, responses: { "200": { description: "Estado actualizado" } } },
       },
       "/api/v1/auditoria": {
         get: { summary: "Consultar bitácora forense (exclusivo master)", tags: ["Auditoría"], security: bearerOrKey, responses: { "200": { description: "Eventos" } } },
