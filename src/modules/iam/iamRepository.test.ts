@@ -121,4 +121,27 @@ describe("IamRepository multi-tenant", () => {
       ForbiddenError
     );
   });
+
+  it("impide eliminar cuentas master en deleteUser", async () => {
+    const client = {
+      query: async (sql: string) => {
+        if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rows: [] };
+        if (sql.includes("FROM iam.users")) return { rows: [{ id: 1, username: "Auditoria", role: "master" }] };
+        return { rows: [] };
+      },
+      release: () => undefined,
+    } as unknown as PoolClient;
+    const pool = { connect: async () => client } as unknown as Pool;
+    const repo = new IamRepository(pool);
+    await assert.rejects(
+      () =>
+        repo.deleteUser({
+          tenantId: null,
+          userId: 1,
+          actorUserId: 99,
+          actorRole: "master",
+        }),
+      ForbiddenError
+    );
+  });
 });

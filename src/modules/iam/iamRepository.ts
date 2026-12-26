@@ -468,6 +468,148 @@ export class IamRepository {
     });
   }
 
+  async updateUser(input: {
+    tenantId: number | null;
+    userId: number;
+    actorRole: UserRole;
+    nombre?: string;
+    email?: string;
+    password?: string;
+    role?: string;
+    targetTenantId?: number;
+  }): Promise<UserSummary> {
+    const userId = Math.trunc(Number(input.userId));
+    if (!Number.isFinite(userId) || userId < 1) {
+      throw new ValidationError("Identificador de usuario inválido.");
+    }
+    const isUniversalMaster = input.actorRole === "master" || input.actorRole === "superadmin";
+
+    let nextPasswordHash: string | null = null;
+    if (input.password !== undefined && input.password !== "") {
+      validatePasswordPolicy(input.password);
+      nextPasswordHash = await hashPassword(input.password);
+    }
+
+    if (input.role !== undefined && input.role !== "") {
+      if (!isValidUserRole(input.role) || input.role === "superadmin") {
+        throw new ValidationError(`Rol inválido: '${input.role}'.`);
+      }
+      if (input.role === "master" && input.actorRole !== "superadmin") {
+        throw new ForbiddenError("No está permitido asignar el rol 'master'.");
+      }
+      if (input.actorRole === "master" && input.role !== "administrador") {
+        throw new ForbiddenError("El usuario master solo puede asignar rol 'administrador'.");
+      }
+    }
+
+    return withTransaction(this.pool, async (client) => {
+      const curRes = isUniversalMaster
+        ? await client.query<{ id: number; role: string; tenant_id: number | null }>(
+            `SELECT id, role, tenant_id FROM iam.users WHERE id = $1 FOR UPDATE`,
+            [userId]
+          )
+        : await client.query<{ id: number; role: string; tenant_id: number | null }>(
+            `SELECT id, role, tenant_id FROM iam.users WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
+            [input.tenantId, userId]
+          );
+      const cur = curRes.rows[0];
+      if (!cur) throw new NotFoundError(`Usuario #${userId} no encontrado.`);
+
+      if ((cur.role === "master" || cur.role === "superadmin") && !isUniversalMaster) {
+        throw new ForbiddenError("No tienes permiso para modificar una cuenta master.");
+      }
+
+      const nextRole =
+        input.role && cur.role !== "master" && cur.role !== "superadmin" ? input.role : cur.role;
+      const nextTenantId =
+        isUniversalMaster &&
+        cur.role !== "master" &&
+        cur.role !== "superadmin" &&
+        input.targetTenantId !== undefined
+          ? Math.trunc(Number(input.targetTenantId))
+          : cur.tenant_id;
+
+      const updRes = await client.query<{
+        id: number;
+        tenant_id: number | null;
+        username: string;
+        role: UserRole;
+        active: boolean;
+        must_change_password: boolean;
+        nombre: string;
+        email: string;
+      }>(
+        `UPDATE iam.users
+         SET nombre = COALESCE($2, nombre),
+             email = COALESCE($3, email),
+             password_hash = COALESCE($4, password_hash),
+             role = $5,
+             tenant_id = $6,
+             updated_at = now()
+         WHERE id = $1
+         RETURNING id, tenant_id, username, role, active, must_change_password, nombre, email`,
+        [
+          userId,
+          input.nombre !== undefined ? input.nombre.trim() : null,
+          input.email !== undefined ? input.email.trim() : null,
+          nextPasswordHash,
+          nextRole,
+          nextTenantId,
+        ]
+      );
+      const r = updRes.rows[0];
+      if (!r) throw new NotFoundError(`Usuario #${userId} no encontrado.`);
+      return {
+        id: Number(r.id),
+        tenantId: r.tenant_id !== null ? Number(r.tenant_id) : null,
+        username: r.username,
+        role: r.role,
+        active: r.active,
+        mustChangePassword: r.must_change_password,
+        nombre: r.nombre,
+        email: r.email,
+      };
+    });
+  }
+
+  async deleteUser(input: {
+    tenantId: number | null;
+    userId: number;
+    actorUserId: number;
+    actorRole: UserRole;
+  }): Promise<{ id: number; username: string }> {
+    const userId = Math.trunc(Number(input.userId));
+    if (!Number.isFinite(userId) || userId < 1) {
+      throw new ValidationError("Identificador de usuario inválido.");
+    }
+    if (userId === input.actorUserId) {
+      throw new ValidationError("No puedes eliminar tu propia cuenta.");
+    }
+    const isUniversalMaster = input.actorRole === "master" || input.actorRole === "superadmin";
+
+    return withTransaction(this.pool, async (client) => {
+      const curRes = isUniversalMaster
+        ? await client.query<{ id: number; username: string; role: string }>(
+            `SELECT id, username, role FROM iam.users WHERE id = $1 FOR UPDATE`,
+            [userId]
+          )
+        : await client.query<{ id: number; username: string; role: string }>(
+            `SELECT id, username, role FROM iam.users WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
+            [input.tenantId, userId]
+          );
+      const cur = curRes.rows[0];
+      if (!cur) throw new NotFoundError(`Usuario #${userId} no encontrado.`);
+
+      if (cur.role === "master" || cur.role === "superadmin") {
+        throw new ForbiddenError("Las cuentas master/superadmin no pueden eliminarse desde este módulo.");
+      }
+
+      await client.query(`DELETE FROM iam.api_sessions WHERE user_id = $1`, [userId]);
+      await client.query(`DELETE FROM iam.users WHERE id = $1`, [userId]);
+      return { id: Number(cur.id), username: cur.username };
+    });
+  }
+
   /**
    * Elimina sesiones expiradas de `iam.api_sessions` según el TTL configurado.
    */

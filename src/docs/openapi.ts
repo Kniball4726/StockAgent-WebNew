@@ -47,6 +47,10 @@ export function buildOpenApiSpec(serverUrl = "/"): Record<string, unknown> {
         get: { summary: "Listar usuarios del tenant (master/administrador)", tags: ["Auth"], security: bearerOrKey, responses: { "200": { description: "Lista de usuarios" } } },
         post: { summary: "Crear usuario en tenant (master/administrador)", tags: ["Auth"], security: bearerOrKey, responses: { "201": { description: "Usuario creado" } } },
       },
+      "/api/v1/auth/users/{id}": {
+        patch: { summary: "Modificar usuario (master/administrador)", tags: ["Auth"], security: bearerOrKey, responses: { "200": { description: "Usuario modificado" } } },
+        delete: { summary: "Eliminar usuario (master/administrador)", tags: ["Auth"], security: bearerOrKey, responses: { "200": { description: "Usuario eliminado" } } },
+      },
       "/api/v1/auth/users/{id}/status": {
         patch: { summary: "Activar/desactivar usuario con SoD", tags: ["Auth"], security: bearerOrKey, responses: { "200": { description: "Usuario actualizado" } } },
       },

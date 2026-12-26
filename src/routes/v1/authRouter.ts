@@ -7,7 +7,12 @@ import {
 } from "../../middleware/auth.js";
 import type { SlidingWindowRateLimiter } from "../../middleware/rateLimiter.js";
 import { validateBody } from "../../middleware/validate.js";
-import { changePasswordSchema, createUserSchema, loginSchema } from "../../helpers/schemas.js";
+import {
+  changePasswordSchema,
+  createUserSchema,
+  loginSchema,
+  updateUserSchema,
+} from "../../helpers/schemas.js";
 import type { AuditClient } from "../../helpers/auditClient.js";
 
 export interface AuthRouterDeps {
@@ -32,7 +37,9 @@ export function createAuthRouter(deps: AuthRouterDeps): Router {
   router.get("/me", requireAuth, ctrl.me);
   router.get("/users", requireAuth, requireRoles("master", "administrador"), ctrl.listUsers);
   router.post("/users", requireAuth, requireRoles("master", "administrador"), validateBody(createUserSchema), ctrl.createUser);
+  router.patch("/users/:id", requireAuth, requireRoles("master", "administrador"), validateBody(updateUserSchema), ctrl.updateUser);
   router.patch("/users/:id/status", requireAuth, requireRoles("master", "administrador"), ctrl.setUserStatus);
+  router.delete("/users/:id", requireAuth, requireRoles("master", "administrador"), ctrl.deleteUser);
 
   return router;
 }

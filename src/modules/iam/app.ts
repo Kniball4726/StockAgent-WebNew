@@ -156,6 +156,57 @@ export function createIamApp(
     }
   });
 
+  app.patch("/users/:id", async (req, res, next) => {
+    try {
+      const actorRole = req.header("x-actor-role") ?? "";
+      const rawTenant = req.header("x-tenant-id");
+      const tenantId = rawTenant !== undefined ? Number(rawTenant) : null;
+      if (!isValidUserRole(actorRole) || (actorRole !== "master" && actorRole !== "administrador" && actorRole !== "superadmin")) {
+        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Acceso restringido." });
+      }
+      if (actorRole === "administrador" && (!Number.isFinite(tenantId) || (tenantId ?? 0) < 1)) {
+        return res.status(400).json({ code: "TENANT_REQUIRED", message: "Tenant inválido." });
+      }
+      const user = await repo.updateUser({
+        tenantId: tenantId && Number.isFinite(tenantId) && tenantId >= 1 ? tenantId : null,
+        userId: Number(req.params.id),
+        actorRole,
+        nombre: req.body?.nombre !== undefined ? String(req.body.nombre) : undefined,
+        email: req.body?.email !== undefined ? String(req.body.email) : undefined,
+        password: req.body?.password !== undefined ? String(req.body.password) : undefined,
+        role: req.body?.role !== undefined ? String(req.body.role) : undefined,
+        targetTenantId: req.body?.tenantId !== undefined ? Number(req.body.tenantId) : undefined,
+      });
+      return res.json({ user });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete("/users/:id", async (req, res, next) => {
+    try {
+      const actorRole = req.header("x-actor-role") ?? "";
+      const actorUserId = Number(req.header("x-actor-id") ?? 0);
+      const rawTenant = req.header("x-tenant-id");
+      const tenantId = rawTenant !== undefined ? Number(rawTenant) : null;
+      if (!isValidUserRole(actorRole) || (actorRole !== "master" && actorRole !== "administrador" && actorRole !== "superadmin")) {
+        return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Acceso restringido." });
+      }
+      if (actorRole === "administrador" && (!Number.isFinite(tenantId) || (tenantId ?? 0) < 1)) {
+        return res.status(400).json({ code: "TENANT_REQUIRED", message: "Tenant inválido." });
+      }
+      const deleted = await repo.deleteUser({
+        tenantId: tenantId && Number.isFinite(tenantId) && tenantId >= 1 ? tenantId : null,
+        userId: Number(req.params.id),
+        actorUserId,
+        actorRole,
+      });
+      return res.json({ deleted });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.get("/tenants/public", async (_req, res, next) => {
     try {
       const tenants = await tenantsRepo.listActivePublicTenants();

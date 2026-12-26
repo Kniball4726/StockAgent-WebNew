@@ -164,5 +164,64 @@ export function createAuthController(deps: AuthControllerDeps) {
         next(err);
       }
     },
+
+    async updateUser(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const id = String(req.params.id ?? "");
+        const { status, body } = await forwardJson(
+          `${deps.iamBaseUrl}/users/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            headers: buildTenantHeaders(deps.internalSecret, req.principal, {
+              "content-type": "application/json",
+              "x-actor-role": req.principal?.role ?? "",
+            }),
+            body: JSON.stringify(req.body ?? {}),
+          }
+        );
+        if (status === 200) {
+          deps.auditClient.emit({
+            tenantId: req.principal?.tenantId ?? 1,
+            usuario: req.principal?.username ?? "sistema",
+            rol: req.principal?.role ?? "",
+            accion: "USUARIO_ACTUALIZADO",
+            detalle: `Usuario #${id} modificado`,
+            ipOrigen: req.ip ?? null,
+          });
+        }
+        sendJson(res, status, body);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async deleteUser(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const id = String(req.params.id ?? "");
+        const { status, body } = await forwardJson(
+          `${deps.iamBaseUrl}/users/${encodeURIComponent(id)}`,
+          {
+            method: "DELETE",
+            headers: buildTenantHeaders(deps.internalSecret, req.principal, {
+              "x-actor-role": req.principal?.role ?? "",
+              "x-actor-id": String(req.principal?.userId ?? 0),
+            }),
+          }
+        );
+        if (status === 200) {
+          deps.auditClient.emit({
+            tenantId: req.principal?.tenantId ?? 1,
+            usuario: req.principal?.username ?? "sistema",
+            rol: req.principal?.role ?? "",
+            accion: "USUARIO_ELIMINADO",
+            detalle: `Usuario #${id} eliminado`,
+            ipOrigen: req.ip ?? null,
+          });
+        }
+        sendJson(res, status, body);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }

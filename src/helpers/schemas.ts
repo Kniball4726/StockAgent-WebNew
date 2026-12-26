@@ -19,6 +19,14 @@ export const createUserSchema = z.object({
   email: z.string().trim().email("email inválido.").optional().or(z.literal("")),
 });
 
+export const updateUserSchema = z.object({
+  nombre: z.string().trim().optional(),
+  email: z.string().trim().email("email inválido.").optional().or(z.literal("")),
+  password: z.string().min(10, "password debe tener al menos 10 caracteres.").optional(),
+  role: z.string().trim().optional(),
+  tenantId: z.number().int().positive("tenantId debe ser un entero positivo.").optional(),
+});
+
 export const upsertLocationSchema = z.object({
   productCode: z.string().trim().min(1, "productCode es obligatorio."),
   ubicacion: z.string().trim().min(1, "ubicacion es obligatoria."),
