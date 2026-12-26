@@ -85,14 +85,18 @@ export function createIamApp(
   app.get("/users", async (req, res, next) => {
     try {
       const actorRole = req.header("x-actor-role") ?? "";
-      const tenantId = Number(req.header("x-tenant-id") ?? 0);
-      if (actorRole !== "master" && actorRole !== "administrador") {
+      const rawTenant = req.header("x-tenant-id");
+      const tenantId = rawTenant !== undefined ? Number(rawTenant) : null;
+      if (!isValidUserRole(actorRole) || (actorRole !== "master" && actorRole !== "administrador" && actorRole !== "superadmin")) {
         return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Acceso restringido." });
       }
-      if (!Number.isFinite(tenantId) || tenantId < 1) {
+      if (actorRole === "administrador" && (!Number.isFinite(tenantId) || (tenantId ?? 0) < 1)) {
         return res.status(400).json({ code: "TENANT_REQUIRED", message: "Tenant inválido." });
       }
-      const users = await repo.listUsers(tenantId);
+      const users = await repo.listUsers({
+        actorRole,
+        tenantId: tenantId && Number.isFinite(tenantId) && tenantId >= 1 ? tenantId : null,
+      });
       return res.json({ users });
     } catch (err) {
       next(err);
@@ -102,12 +106,15 @@ export function createIamApp(
   app.post("/users", async (req, res, next) => {
     try {
       const actorRole = req.header("x-actor-role") ?? "";
-      const tenantId = Number(req.header("x-tenant-id") ?? req.body?.tenantId ?? 0);
+      const isMaster = actorRole === "master" || actorRole === "superadmin";
+      const tenantId = isMaster
+        ? Number(req.body?.tenantId ?? 0)
+        : Number(req.header("x-tenant-id") ?? 0);
       if (!isValidUserRole(actorRole) || (actorRole !== "master" && actorRole !== "administrador" && actorRole !== "superadmin")) {
         return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Acceso restringido." });
       }
       if (!Number.isFinite(tenantId) || tenantId < 1) {
-        return res.status(400).json({ code: "TENANT_REQUIRED", message: "Tenant inválido." });
+        return res.status(400).json({ code: "TENANT_REQUIRED", message: "Debes seleccionar una empresa válida." });
       }
       const created = await repo.createUser({
         tenantId,
@@ -128,15 +135,16 @@ export function createIamApp(
     try {
       const actorRole = req.header("x-actor-role") ?? "";
       const actorUserId = Number(req.header("x-actor-id") ?? 0);
-      const tenantId = Number(req.header("x-tenant-id") ?? 0);
-      if (!isValidUserRole(actorRole) || (actorRole !== "master" && actorRole !== "administrador")) {
+      const rawTenant = req.header("x-tenant-id");
+      const tenantId = rawTenant !== undefined ? Number(rawTenant) : null;
+      if (!isValidUserRole(actorRole) || (actorRole !== "master" && actorRole !== "administrador" && actorRole !== "superadmin")) {
         return res.status(403).json({ code: "FORBIDDEN_SOD", message: "Acceso restringido." });
       }
-      if (!Number.isFinite(tenantId) || tenantId < 1) {
+      if (actorRole === "administrador" && (!Number.isFinite(tenantId) || (tenantId ?? 0) < 1)) {
         return res.status(400).json({ code: "TENANT_REQUIRED", message: "Tenant inválido." });
       }
       const user = await repo.setUserActive({
-        tenantId,
+        tenantId: tenantId && Number.isFinite(tenantId) && tenantId >= 1 ? tenantId : null,
         userId: Number(req.params.id),
         active: Boolean(req.body?.active),
         actorUserId,

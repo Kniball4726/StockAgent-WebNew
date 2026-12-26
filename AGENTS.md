@@ -73,6 +73,7 @@ npm run test
 | `044` | Monolito Modular en Un Solo Servidor Express | `Implemented` | [spec.md](specs/features/044-monolito-modular-unico-servidor/spec.md) |
 | `045` | Formas de Ingreso Configurables y Alta de Productos para Operario | `Implemented` | [spec.md](specs/features/045-operario-ingreso-egreso-remitos-y-productos/spec.md) |
 | `046` | Selector Público de Empresas Activas (Multi-Tenant SaaS) | `Implemented` | [spec.md](specs/features/046-selector-publico-empresas/spec.md) |
+| `047` | Master Universal, Detección Automática de Empresa y Reglas SoD de Usuarios | `Implemented` | [spec.md](specs/features/047-master-universal-y-login-automatico/spec.md) |
 
 ---
 

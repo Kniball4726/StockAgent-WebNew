@@ -295,7 +295,30 @@ export class IamRepository {
     };
   }
 
-  async listUsers(tenantId: number): Promise<UserSummary[]> {
+  async listUsers(
+    tenantIdOrInput: number | { actorRole: UserRole; tenantId?: number | null }
+  ): Promise<UserSummary[]> {
+    const actorRole =
+      typeof tenantIdOrInput === "number" ? "administrador" : tenantIdOrInput.actorRole;
+    const tenantId =
+      typeof tenantIdOrInput === "number" ? tenantIdOrInput : tenantIdOrInput.tenantId ?? null;
+
+    const isUniversalMaster = actorRole === "master" || actorRole === "superadmin";
+    const sql = isUniversalMaster
+      ? tenantId !== null
+        ? `SELECT id, tenant_id, username, role, active, must_change_password, nombre, email
+           FROM iam.users
+           WHERE tenant_id = $1
+           ORDER BY id ASC`
+        : `SELECT id, tenant_id, username, role, active, must_change_password, nombre, email
+           FROM iam.users
+           ORDER BY id ASC`
+      : `SELECT id, tenant_id, username, role, active, must_change_password, nombre, email
+         FROM iam.users
+         WHERE tenant_id = $1 AND role NOT IN ('master', 'superadmin')
+         ORDER BY id ASC`;
+
+    const params = isUniversalMaster && tenantId === null ? [] : [tenantId ?? 1];
     const res = await this.pool.query<{
       id: number;
       tenant_id: number | null;
@@ -305,13 +328,7 @@ export class IamRepository {
       must_change_password: boolean;
       nombre: string;
       email: string;
-    }>(
-      `SELECT id, tenant_id, username, role, active, must_change_password, nombre, email
-       FROM iam.users
-       WHERE tenant_id = $1
-       ORDER BY id ASC`,
-      [tenantId]
-    );
+    }>(sql, params);
     return res.rows.map((r) => ({
       id: Number(r.id),
       tenantId: r.tenant_id !== null ? Number(r.tenant_id) : null,
@@ -338,8 +355,16 @@ export class IamRepository {
     if (!isValidUserRole(input.role) || input.role === "superadmin") {
       throw new ValidationError(`Rol inválido: '${input.role}'.`);
     }
-    if (input.role === "master" && input.actorRole !== "master" && input.actorRole !== "superadmin") {
-      throw new ForbiddenError("Solo 'master' o 'superadmin' puede crear cuentas master.");
+    if (input.actorRole === "master" && input.role !== "administrador") {
+      throw new ForbiddenError(
+        "El usuario master universal solo puede crear cuentas con rol 'administrador'."
+      );
+    }
+    if (input.role === "master" && input.actorRole !== "superadmin") {
+      throw new ForbiddenError("Ningún rol puede crear cuentas 'master' adicionales.");
+    }
+    if (!Number.isFinite(input.tenantId) || input.tenantId < 1) {
+      throw new ValidationError("Debes seleccionar una empresa válida para el usuario.");
     }
     validatePasswordPolicy(input.password);
     const passwordHash = await hashPassword(input.password);
@@ -374,7 +399,7 @@ export class IamRepository {
   }
 
   async setUserActive(input: {
-    tenantId: number;
+    tenantId: number | null;
     userId: number;
     active: boolean;
     actorUserId: number;
@@ -388,15 +413,22 @@ export class IamRepository {
       throw new ValidationError("No puedes desactivar tu propia cuenta.");
     }
 
+    const isUniversalMaster = input.actorRole === "master" || input.actorRole === "superadmin";
+
     return withTransaction(this.pool, async (client) => {
-      const curRes = await client.query<{ id: number; role: string }>(
-        `SELECT id, role FROM iam.users WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
-        [input.tenantId, userId]
-      );
+      const curRes = isUniversalMaster
+        ? await client.query<{ id: number; role: string }>(
+            `SELECT id, role FROM iam.users WHERE id = $1 FOR UPDATE`,
+            [userId]
+          )
+        : await client.query<{ id: number; role: string }>(
+            `SELECT id, role FROM iam.users WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
+            [input.tenantId, userId]
+          );
       const cur = curRes.rows[0];
       if (!cur) throw new NotFoundError(`Usuario #${userId} no encontrado.`);
 
-      if (cur.role === "master" && input.actorRole !== "master") {
+      if ((cur.role === "master" || cur.role === "superadmin") && !isUniversalMaster) {
         throw new ForbiddenError(
           "Solo una cuenta 'master' puede activar o desactivar otra cuenta master."
         );
@@ -413,10 +445,10 @@ export class IamRepository {
         email: string;
       }>(
         `UPDATE iam.users
-         SET active = $3
-         WHERE tenant_id = $1 AND id = $2
+         SET active = $2
+         WHERE id = $1
          RETURNING id, tenant_id, username, role, active, must_change_password, nombre, email`,
-        [input.tenantId, userId, input.active]
+        [userId, input.active]
       );
       if (!input.active) {
         await client.query(`DELETE FROM iam.api_sessions WHERE user_id = $1`, [userId]);

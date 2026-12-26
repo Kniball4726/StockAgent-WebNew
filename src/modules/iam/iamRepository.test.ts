@@ -80,4 +80,45 @@ describe("IamRepository multi-tenant", () => {
     const deleted = await repo.purgeExpiredSessions(480);
     assert.equal(deleted, 3);
   });
+
+  it("permite a master crear solo cuentas administrador y prohíbe otros roles", async () => {
+    const pool = { query: async () => ({ rows: [] }) } as unknown as Pool;
+    const repo = new IamRepository(pool);
+    await assert.rejects(
+      () =>
+        repo.createUser({
+          tenantId: 2,
+          username: "op_nuevo",
+          password: "PasswordValido123!",
+          role: "operador",
+          actorRole: "master",
+        }),
+      ForbiddenError
+    );
+  });
+
+  it("oculta cuentas master a administrador en listUsers y bloquea crear master", async () => {
+    let executedSql = "";
+    const pool = {
+      query: async (sql: string) => {
+        executedSql = sql;
+        return { rows: [] };
+      },
+    } as unknown as Pool;
+    const repo = new IamRepository(pool);
+    await repo.listUsers({ actorRole: "administrador", tenantId: 1 });
+    assert.ok(executedSql.includes("role NOT IN ('master', 'superadmin')"));
+
+    await assert.rejects(
+      () =>
+        repo.createUser({
+          tenantId: 1,
+          username: "otro_master",
+          password: "PasswordValido123!",
+          role: "master",
+          actorRole: "administrador",
+        }),
+      ForbiddenError
+    );
+  });
 });

@@ -14,6 +14,7 @@ export const createUserSchema = z.object({
   username: z.string().trim().min(2, "username debe tener al menos 2 caracteres."),
   password: z.string().min(10, "password debe tener al menos 10 caracteres."),
   role: z.string().trim().min(1, "role es obligatorio."),
+  tenantId: z.number().int().positive("tenantId debe ser un entero positivo.").optional(),
   nombre: z.string().trim().optional(),
   email: z.string().trim().email("email inválido.").optional().or(z.literal("")),
 });

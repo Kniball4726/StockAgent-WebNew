@@ -70,3 +70,6 @@
   - Añadidos `POST /api/v1/inventario/productos`, `GET/POST /api/v1/inventario/formas-ingreso` y `PATCH /api/v1/inventario/formas-ingreso/:id/status` con validación Zod y SoD (`60/60` tests).
 - **2026-12-26 · Selector Público de Empresas (`Spec 046` `Implemented`):**
   - Añadido `GET /api/v1/tenants/public` (`TenantsRepository.listActivePublicTenants`) devolviendo `{ id, slug, nombre }` de empresas activas para el selector SaaS de login.
+- **2026-12-26 · Master Universal y Login Automático (`Spec 047` `Implemented`):**
+  - Migración `0009_universal_master_and_global_username.sql` aplicada (`master` con `tenant_id IS NULL`, `idx_users_global_username` único global).
+  - `master` solo crea cuentas `administrador` asignadas a un `tenantId`; `administrador` no ve ni puede crear cuentas `master`.
