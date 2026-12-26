@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { withTransaction } from "../../connection/db.js";
 import {
+  ConflictError,
   InsufficientStockError,
   NotFoundError,
   ValidationError,
@@ -8,6 +9,27 @@ import {
   type ProductSummary,
   type StockMovementEntry,
 } from "../../helpers/shared.js";
+
+export interface FormaIngresoRecord {
+  id: number;
+  codigo: string;
+  nombre: string;
+  tipoFlujo: "fabrica" | "compra_proveedor" | "devolucion" | "ajuste_positivo";
+  requiereLote: boolean;
+  activo: boolean;
+}
+
+export interface CreateProductInput {
+  tenantId?: number;
+  code: string;
+  name: string;
+  stock?: number;
+  stockMinimo?: number;
+  stockMaximo?: number;
+  codBarras?: string;
+  ubicacion?: string;
+  usuario: string;
+}
 
 export interface ProductFilter {
   tenantId?: number;
@@ -238,5 +260,187 @@ export class CatalogRepository {
       detalle: r.detalle,
       registeredAt: r.registered_at.toISOString(),
     }));
+  }
+
+  async createProduct(input: CreateProductInput): Promise<ProductSummary> {
+    const tenantId = Math.max(1, Math.trunc(Number(input.tenantId ?? 1)));
+    const code = input.code.trim().toUpperCase();
+    const name = input.name.trim();
+    const stock = Math.max(0, Math.trunc(Number(input.stock ?? 0)));
+    const stockMinimo = Math.max(0, Math.trunc(Number(input.stockMinimo ?? 5)));
+    const stockMaximo = Math.max(stockMinimo, Math.trunc(Number(input.stockMaximo ?? 100)));
+
+    if (!code || !name) {
+      throw new ValidationError("code y name son obligatorios.");
+    }
+
+    return withTransaction(this.pool, async (client) => {
+      const exists = await client.query(
+        `SELECT 1 FROM inventory.products WHERE tenant_id = $1 AND code = $2`,
+        [tenantId, code]
+      );
+      if ((exists.rowCount ?? 0) > 0) {
+        throw new ConflictError(`El producto ${code} ya existe en el catálogo.`);
+      }
+
+      await client.query(
+        `INSERT INTO inventory.products
+           (tenant_id, code, name, stock, stock_minimo, stock_maximo, cod_barras, ubicacion, active)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true)`,
+        [
+          tenantId,
+          code,
+          name,
+          stock,
+          stockMinimo,
+          stockMaximo,
+          (input.codBarras ?? "").trim(),
+          (input.ubicacion ?? "").trim().toUpperCase(),
+        ]
+      );
+
+      if (stock > 0) {
+        await client.query(
+          `INSERT INTO inventory.stock_movements
+             (tenant_id, product_code, product_name, quantity, movement_type, usuario, detalle)
+           VALUES ($1, $2, $3, $4, 'ALTA_PRODUCTO', $5, 'Alta inicial desde operación')`,
+          [tenantId, code, name, stock, input.usuario]
+        );
+      }
+
+      return {
+        code,
+        name,
+        stockFisico: stock,
+        stockReservado: 0,
+        stockDisponible: stock,
+        stockMinimo,
+        stockMaximo,
+        codBarras: (input.codBarras ?? "").trim(),
+        ubicacion: (input.ubicacion ?? "").trim().toUpperCase(),
+        active: true,
+        estadoInventario: computeInventoryStatus(stock, stockMinimo, stockMaximo),
+      };
+    }, { tenantId, username: input.usuario });
+  }
+
+  async listFormasIngreso(tenantIdRaw = 1, includeInactive = false): Promise<FormaIngresoRecord[]> {
+    const tenantId = Math.max(1, Math.trunc(Number(tenantIdRaw)));
+    return withTransaction(
+      this.pool,
+      async (client) => {
+        const res = await client.query<{
+          id: number;
+          codigo: string;
+          nombre: string;
+          tipo_flujo: FormaIngresoRecord["tipoFlujo"];
+          requiere_lote: boolean;
+          activo: boolean;
+        }>(
+          `SELECT id, codigo, nombre, tipo_flujo, requiere_lote, activo
+           FROM inventory.formas_ingreso
+           WHERE tenant_id = $1 ${includeInactive ? "" : "AND activo = true"}
+           ORDER BY id ASC`,
+          [tenantId]
+        );
+        return res.rows.map((r) => ({
+          id: Number(r.id),
+          codigo: r.codigo,
+          nombre: r.nombre,
+          tipoFlujo: r.tipo_flujo,
+          requiereLote: r.requiere_lote,
+          activo: r.activo,
+        }));
+      },
+      { tenantId }
+    );
+  }
+
+  async upsertFormaIngreso(
+    tenantIdRaw: number,
+    input: {
+      codigo: string;
+      nombre: string;
+      tipoFlujo: FormaIngresoRecord["tipoFlujo"];
+      requiereLote?: boolean;
+    }
+  ): Promise<FormaIngresoRecord> {
+    const tenantId = Math.max(1, Math.trunc(Number(tenantIdRaw)));
+    const codigo = input.codigo.trim().toUpperCase();
+    const nombre = input.nombre.trim();
+    if (!codigo || !nombre) {
+      throw new ValidationError("codigo y nombre son obligatorios.");
+    }
+
+    return withTransaction(
+      this.pool,
+      async (client) => {
+        const res = await client.query<{
+          id: number;
+          codigo: string;
+          nombre: string;
+          tipo_flujo: FormaIngresoRecord["tipoFlujo"];
+          requiere_lote: boolean;
+          activo: boolean;
+        }>(
+          `INSERT INTO inventory.formas_ingreso (tenant_id, codigo, nombre, tipo_flujo, requiere_lote, activo)
+           VALUES ($1, $2, $3, $4, $5, true)
+           ON CONFLICT (tenant_id, codigo)
+           DO UPDATE SET
+             nombre = EXCLUDED.nombre,
+             tipo_flujo = EXCLUDED.tipo_flujo,
+             requiere_lote = EXCLUDED.requiere_lote,
+             activo = true
+           RETURNING id, codigo, nombre, tipo_flujo, requiere_lote, activo`,
+          [tenantId, codigo, nombre, input.tipoFlujo, Boolean(input.requiereLote)]
+        );
+        const r = res.rows[0];
+        return {
+          id: Number(r.id),
+          codigo: r.codigo,
+          nombre: r.nombre,
+          tipoFlujo: r.tipo_flujo,
+          requiereLote: r.requiere_lote,
+          activo: r.activo,
+        };
+      },
+      { tenantId }
+    );
+  }
+
+  async setFormaIngresoActive(tenantIdRaw: number, id: number, activo: boolean): Promise<FormaIngresoRecord> {
+    const tenantId = Math.max(1, Math.trunc(Number(tenantIdRaw)));
+    return withTransaction(
+      this.pool,
+      async (client) => {
+        const res = await client.query<{
+          id: number;
+          codigo: string;
+          nombre: string;
+          tipo_flujo: FormaIngresoRecord["tipoFlujo"];
+          requiere_lote: boolean;
+          activo: boolean;
+        }>(
+          `UPDATE inventory.formas_ingreso
+           SET activo = $1
+           WHERE id = $2 AND tenant_id = $3
+           RETURNING id, codigo, nombre, tipo_flujo, requiere_lote, activo`,
+          [activo, id, tenantId]
+        );
+        if ((res.rowCount ?? 0) === 0) {
+          throw new NotFoundError(`Forma de ingreso #${id} no encontrada.`);
+        }
+        const r = res.rows[0];
+        return {
+          id: Number(r.id),
+          codigo: r.codigo,
+          nombre: r.nombre,
+          tipoFlujo: r.tipo_flujo,
+          requiereLote: r.requiere_lote,
+          activo: r.activo,
+        };
+      },
+      { tenantId }
+    );
   }
 }

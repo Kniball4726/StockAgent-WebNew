@@ -65,3 +65,6 @@
   - Unificado todo el código en `src/` único en raíz (`index.ts`, `server/`, `connection/`, `controllers/v1/`, `routes/v1/`, `views/`, `middleware/`, `helpers/`, `docs/`, `modules/`), con un único `package.json`, `tsconfig.json` y `nodemon.json`. Mantiene los 5 schemas Postgres aislados (`iam`, `inventory`, `orders`, `chat`, `audit`) y despacho en memoria (`inProcessTransport.ts`).
 - **2026-12-25 · Endurecimiento Final de la API (58/58 tests):**
   - Añadida validación declarativa **Zod** (`validateBody` + `schemas.ts`) en todos los routers `/api/v1/*`, trazabilidad `X-Request-Id` + logs JSON (`requestLogger.ts`), Swagger UI en `/api/v1/docs`, rate limit global + `/auth/change-password`, purga periódica de sesiones (`purgeExpiredSessions`), contrato de migraciones/RLS y batería de integración HTTP/MVC (`apiIntegration.test.ts`). Repositorio inicializado en rama `main`.
+- **2026-12-25 · Formas de Ingreso Configurables y Alta de Productos (`Spec 045` `Implemented`):**
+  - Migración `0008_formas_ingreso.sql` aplicada en Supabase (`inventory.formas_ingreso` con RLS multi-tenant, sin alertas en `get_advisors`).
+  - Añadidos `POST /api/v1/inventario/productos`, `GET/POST /api/v1/inventario/formas-ingreso` y `PATCH /api/v1/inventario/formas-ingreso/:id/status` con validación Zod y SoD (`60/60` tests).

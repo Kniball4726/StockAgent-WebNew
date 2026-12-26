@@ -56,6 +56,64 @@ export function createInventoryApp(
     }
   });
 
+  app.post("/products", async (req, res, next) => {
+    try {
+      const product = await catalogRepo.createProduct({
+        tenantId: getTenantId(req),
+        code: String(req.body?.code ?? ""),
+        name: String(req.body?.name ?? ""),
+        stock: req.body?.stock !== undefined ? Number(req.body.stock) : 0,
+        stockMinimo: req.body?.stockMinimo !== undefined ? Number(req.body.stockMinimo) : undefined,
+        stockMaximo: req.body?.stockMaximo !== undefined ? Number(req.body.stockMaximo) : undefined,
+        codBarras: req.body?.codBarras ? String(req.body.codBarras) : undefined,
+        ubicacion: req.body?.ubicacion ? String(req.body.ubicacion) : undefined,
+        usuario: String(req.body?.usuario ?? "sistema"),
+      });
+      res.status(201).json({ product });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get("/formas-ingreso", async (req, res, next) => {
+    try {
+      const items = await catalogRepo.listFormasIngreso(
+        getTenantId(req),
+        req.query.includeInactive === "true"
+      );
+      res.json({ items });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post("/formas-ingreso", async (req, res, next) => {
+    try {
+      const forma = await catalogRepo.upsertFormaIngreso(getTenantId(req), {
+        codigo: String(req.body?.codigo ?? ""),
+        nombre: String(req.body?.nombre ?? ""),
+        tipoFlujo: req.body?.tipoFlujo ?? "ajuste_positivo",
+        requiereLote: Boolean(req.body?.requiereLote),
+      });
+      res.status(201).json({ forma });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.patch("/formas-ingreso/:id/status", async (req, res, next) => {
+    try {
+      const forma = await catalogRepo.setFormaIngresoActive(
+        getTenantId(req),
+        Number(req.params.id),
+        Boolean(req.body?.activo)
+      );
+      res.json({ forma });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.post("/products/:code/adjust", async (req, res, next) => {
     try {
       const result = await catalogRepo.adjustStock({

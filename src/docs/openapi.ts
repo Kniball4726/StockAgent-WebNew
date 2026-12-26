@@ -62,6 +62,14 @@ export function buildOpenApiSpec(serverUrl = "/"): Record<string, unknown> {
       },
       "/api/v1/inventario/productos": {
         get: { summary: "Listar productos con disponible neto", tags: ["Inventario"], security: bearerOrKey, responses: { "200": { description: "Catálogo paginado" } } },
+        post: { summary: "Crear nuevo producto en catálogo", tags: ["Inventario"], security: bearerOrKey, responses: { "201": { description: "Producto creado" } } },
+      },
+      "/api/v1/inventario/formas-ingreso": {
+        get: { summary: "Listar formas de ingreso configuradas", tags: ["Inventario"], security: bearerOrKey, responses: { "200": { description: "Formas de ingreso" } } },
+        post: { summary: "Crear o actualizar forma de ingreso (administrador)", tags: ["Inventario"], security: bearerOrKey, responses: { "201": { description: "Forma guardada" } } },
+      },
+      "/api/v1/inventario/formas-ingreso/{id}/status": {
+        patch: { summary: "Habilitar o deshabilitar forma de ingreso (administrador)", tags: ["Inventario"], security: bearerOrKey, responses: { "200": { description: "Estado actualizado" } } },
       },
       "/api/v1/inventario/productos/{code}": {
         get: { summary: "Detalle de producto, ubicaciones y lotes", tags: ["Inventario"], security: bearerOrKey, responses: { "200": { description: "Detalle" } } },

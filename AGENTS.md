@@ -71,6 +71,7 @@ npm run test
 | `042` | Lotes FEFO, Multi-Ubicación y Planes Full/Fábrica | `Implemented` | [spec.md](specs/features/042-lotes-fefo-ubicaciones-y-planes/spec.md) |
 | `043` | Endurecimiento Productivo y Despliegue Docker | `Implemented` | [spec.md](specs/features/043-endurecimiento-productivo-y-docker/spec.md) |
 | `044` | Monolito Modular en Un Solo Servidor Express | `Implemented` | [spec.md](specs/features/044-monolito-modular-unico-servidor/spec.md) |
+| `045` | Formas de Ingreso Configurables y Alta de Productos para Operario | `Implemented` | [spec.md](specs/features/045-operario-ingreso-egreso-remitos-y-productos/spec.md) |
 
 ---
 

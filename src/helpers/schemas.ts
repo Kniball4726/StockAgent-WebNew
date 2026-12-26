@@ -200,3 +200,24 @@ export const setStatusSchema = z.object({
   activo: z.boolean().optional(),
   active: z.boolean().optional(),
 });
+
+export const createProductSchema = z.object({
+  code: z.string().trim().min(1, "code es obligatorio."),
+  name: z.string().trim().min(1, "name es obligatorio."),
+  stock: z.number().int().min(0).optional(),
+  stockMinimo: z.number().int().min(0).optional(),
+  stockMaximo: z.number().int().min(0).optional(),
+  codBarras: z.string().trim().optional(),
+  ubicacion: z.string().trim().optional(),
+});
+
+export const upsertFormaIngresoSchema = z.object({
+  codigo: z.string().trim().min(2, "codigo es obligatorio."),
+  nombre: z.string().trim().min(2, "nombre es obligatorio."),
+  tipoFlujo: z.enum(["fabrica", "compra_proveedor", "devolucion", "ajuste_positivo"]),
+  requiereLote: z.boolean().optional(),
+});
+
+export const formaIngresoStatusSchema = z.object({
+  activo: z.boolean(),
+});

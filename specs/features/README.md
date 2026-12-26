@@ -20,3 +20,4 @@ Cada funcionalidad vive en `specs/features/NNN-<slug>/` y **debe mantenerse sinc
 | `042` | Lotes FEFO, Multi-Ubicación y Planes Full/Fábrica | `Implemented` | [spec.md](./042-lotes-fefo-ubicaciones-y-planes/spec.md) | `product_locations`, `stock_lots`, `planes_mercado_full`, `planes_ingreso_fabrica` |
 | `043` | Endurecimiento Productivo y Despliegue Docker | `Implemented` | [spec.md](./043-endurecimiento-productivo-y-docker/spec.md) | Fail-fast `INTERNAL_SERVICE_SECRET`, TLS CA `shared-db`, Docker Compose |
 | `044` | Monolito Modular en Un Solo Servidor Express | `Implemented` | [spec.md](./044-monolito-modular-unico-servidor/spec.md) | Un solo servidor Express (`3000`) con despacho in-process |
+| `045` | Formas de Ingreso Configurables y Alta de Productos para Operario | `Implemented` | [spec.md](./045-operario-ingreso-egreso-remitos-y-productos/spec.md) | `inventory.formas_ingreso`, `POST /inventario/productos` |

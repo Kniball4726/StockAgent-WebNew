@@ -152,5 +152,83 @@ export function createInventarioController(deps: InventarioControllerDeps) {
         next(err);
       }
     },
+
+    async createProduct(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const { status, body } = await forwardJson(`${deps.inventoryBaseUrl}/products`, {
+          method: "POST",
+          headers: buildTenantHeaders(deps.internalSecret, req.principal, {
+            "content-type": "application/json",
+          }),
+          body: JSON.stringify({
+            ...(req.body ?? {}),
+            usuario: req.principal?.username ?? "sistema",
+          }),
+        });
+        if (status === 201) {
+          deps.auditClient.emit({
+            tenantId: req.principal?.tenantId ?? 1,
+            usuario: req.principal?.username ?? "sistema",
+            rol: req.principal?.role ?? "",
+            accion: "PRODUCTO_CREADO",
+            detalle: `Alta SKU ${String(req.body?.code ?? "")} (${String(req.body?.name ?? "")})`,
+            ipOrigen: req.ip ?? null,
+          });
+        }
+        sendJson(res, status, body);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async listFormasIngreso(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const qs = new URLSearchParams();
+        if (typeof req.query.includeInactive === "string") {
+          qs.set("includeInactive", req.query.includeInactive);
+        }
+        const { status, body } = await forwardJson(
+          `${deps.inventoryBaseUrl}/formas-ingreso?${qs.toString()}`,
+          { headers: buildTenantHeaders(deps.internalSecret, req.principal) }
+        );
+        sendJson(res, status, body);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async upsertFormaIngreso(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const { status, body } = await forwardJson(`${deps.inventoryBaseUrl}/formas-ingreso`, {
+          method: "POST",
+          headers: buildTenantHeaders(deps.internalSecret, req.principal, {
+            "content-type": "application/json",
+          }),
+          body: JSON.stringify(req.body ?? {}),
+        });
+        sendJson(res, status, body);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async setFormaIngresoStatus(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const id = encodeURIComponent(String(req.params.id ?? ""));
+        const { status, body } = await forwardJson(
+          `${deps.inventoryBaseUrl}/formas-ingreso/${id}/status`,
+          {
+            method: "PATCH",
+            headers: buildTenantHeaders(deps.internalSecret, req.principal, {
+              "content-type": "application/json",
+            }),
+            body: JSON.stringify(req.body ?? {}),
+          }
+        );
+        sendJson(res, status, body);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }
