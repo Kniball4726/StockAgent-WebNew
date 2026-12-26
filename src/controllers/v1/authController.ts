@@ -108,9 +108,14 @@ export function createAuthController(deps: AuthControllerDeps) {
     async listUsers(req: AuthenticatedRequest, res: Response, next: NextFunction) {
       try {
         const { status, body } = await forwardJson(`${deps.iamBaseUrl}/users`, {
-          headers: buildTenantHeaders(deps.internalSecret, req.principal, {
-            "x-actor-role": req.principal?.role ?? "",
-          }),
+          headers: buildTenantHeaders(
+            deps.internalSecret,
+            req.principal,
+            {
+              "x-actor-role": req.principal?.role ?? "",
+            },
+            req.header("x-tenant-id")
+          ),
         });
         sendJson(res, status, body);
       } catch (err) {
@@ -141,11 +146,16 @@ export function createAuthController(deps: AuthControllerDeps) {
           `${deps.iamBaseUrl}/users/${encodeURIComponent(id)}/status`,
           {
             method: "PATCH",
-            headers: buildTenantHeaders(deps.internalSecret, req.principal, {
-              "content-type": "application/json",
-              "x-actor-role": req.principal?.role ?? "",
-              "x-actor-id": String(req.principal?.userId ?? 0),
-            }),
+            headers: buildTenantHeaders(
+              deps.internalSecret,
+              req.principal,
+              {
+                "content-type": "application/json",
+                "x-actor-role": req.principal?.role ?? "",
+                "x-actor-id": String(req.principal?.userId ?? 0),
+              },
+              req.header("x-tenant-id")
+            ),
             body: JSON.stringify({ active: Boolean(req.body?.active) }),
           }
         );
@@ -172,10 +182,15 @@ export function createAuthController(deps: AuthControllerDeps) {
           `${deps.iamBaseUrl}/users/${encodeURIComponent(id)}`,
           {
             method: "PATCH",
-            headers: buildTenantHeaders(deps.internalSecret, req.principal, {
-              "content-type": "application/json",
-              "x-actor-role": req.principal?.role ?? "",
-            }),
+            headers: buildTenantHeaders(
+              deps.internalSecret,
+              req.principal,
+              {
+                "content-type": "application/json",
+                "x-actor-role": req.principal?.role ?? "",
+              },
+              req.header("x-tenant-id")
+            ),
             body: JSON.stringify(req.body ?? {}),
           }
         );
@@ -202,10 +217,15 @@ export function createAuthController(deps: AuthControllerDeps) {
           `${deps.iamBaseUrl}/users/${encodeURIComponent(id)}`,
           {
             method: "DELETE",
-            headers: buildTenantHeaders(deps.internalSecret, req.principal, {
-              "x-actor-role": req.principal?.role ?? "",
-              "x-actor-id": String(req.principal?.userId ?? 0),
-            }),
+            headers: buildTenantHeaders(
+              deps.internalSecret,
+              req.principal,
+              {
+                "x-actor-role": req.principal?.role ?? "",
+                "x-actor-id": String(req.principal?.userId ?? 0),
+              },
+              req.header("x-tenant-id")
+            ),
           }
         );
         if (status === 200) {

@@ -1,6 +1,7 @@
 import type { NextFunction, Response } from "express";
 import type { AuthenticatedRequest } from "../../middleware/auth.js";
 import type { AuditClient } from "../../helpers/auditClient.js";
+import { resolveEffectiveTenantId } from "../../helpers/internalHttp.js";
 import { sendJson } from "../../views/apiView.js";
 
 export function createAuditoriaController(auditClient: AuditClient) {
@@ -8,7 +9,7 @@ export function createAuditoriaController(auditClient: AuditClient) {
     async list(req: AuthenticatedRequest, res: Response, next: NextFunction) {
       try {
         const events = await auditClient.list({
-          tenantId: req.principal?.tenantId ?? 1,
+          tenantId: resolveEffectiveTenantId(req.principal, req.header("x-tenant-id")) ?? 1,
           usuario: typeof req.query.usuario === "string" ? req.query.usuario : undefined,
           accion: typeof req.query.accion === "string" ? req.query.accion : undefined,
           limit: typeof req.query.limit === "string" ? Number.parseInt(req.query.limit, 10) : 100,

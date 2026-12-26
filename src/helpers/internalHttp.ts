@@ -13,14 +13,31 @@ export function buildInternalHeaders(
   return headers;
 }
 
+export function resolveEffectiveTenantId(
+  principal: AuthenticatedPrincipal | undefined,
+  headerTenantId?: string | null
+): number | null {
+  if (!principal) return null;
+  if (principal.role === "master" || principal.role === "superadmin") {
+    const parsed = headerTenantId ? Math.trunc(Number(headerTenantId)) : NaN;
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      return parsed;
+    }
+    return principal.tenantId;
+  }
+  return principal.tenantId;
+}
+
 export function buildTenantHeaders(
   internalSecret: string | undefined,
   principal: AuthenticatedPrincipal | undefined,
-  extra: Record<string, string> = {}
+  extra: Record<string, string> = {},
+  headerTenantId?: string | null
 ): Record<string, string> {
   const headers = buildInternalHeaders(internalSecret, extra);
-  if (principal?.tenantId !== undefined && principal.tenantId !== null) {
-    headers["x-tenant-id"] = String(principal.tenantId);
+  const effectiveTenantId = resolveEffectiveTenantId(principal, headerTenantId);
+  if (effectiveTenantId !== undefined && effectiveTenantId !== null) {
+    headers["x-tenant-id"] = String(effectiveTenantId);
   }
   return headers;
 }
@@ -60,7 +77,8 @@ export async function proxyTenantJson(
     const headers = buildTenantHeaders(
       options.internalSecret,
       req.principal,
-      method === "GET" ? {} : { "content-type": "application/json" }
+      method === "GET" ? {} : { "content-type": "application/json" },
+      req.header("x-tenant-id")
     );
     const { status, body } = await forwardJson(`${options.baseUrl}${options.path}`, {
       method,
