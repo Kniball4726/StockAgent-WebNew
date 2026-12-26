@@ -148,6 +148,15 @@ export function createIamApp(
     }
   });
 
+  app.get("/tenants/public", async (_req, res, next) => {
+    try {
+      const tenants = await tenantsRepo.listActivePublicTenants();
+      return res.json({ tenants });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.get("/tenants", async (req, res, next) => {
     try {
       if ((req.header("x-actor-role") ?? "") !== "superadmin") {

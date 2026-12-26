@@ -40,6 +40,24 @@ export class TenantsRepository {
     }));
   }
 
+  async listActivePublicTenants(): Promise<Array<{ id: number; slug: string; nombre: string }>> {
+    const res = await this.pool.query<{
+      id: number;
+      slug: string;
+      nombre: string;
+    }>(
+      `SELECT id, slug, nombre
+       FROM iam.tenants
+       WHERE activo = true
+       ORDER BY id ASC`
+    );
+    return res.rows.map((r) => ({
+      id: Number(r.id),
+      slug: r.slug,
+      nombre: r.nombre,
+    }));
+  }
+
   async createTenant(input: CreateTenantInput): Promise<TenantSummary> {
     const slug = input.slug.trim().toLowerCase().replace(/[^a-z0-9-_]/g, "");
     const nombre = input.nombre.trim();

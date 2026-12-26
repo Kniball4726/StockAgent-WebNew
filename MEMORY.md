@@ -68,3 +68,5 @@
 - **2026-12-25 · Formas de Ingreso Configurables y Alta de Productos (`Spec 045` `Implemented`):**
   - Migración `0008_formas_ingreso.sql` aplicada en Supabase (`inventory.formas_ingreso` con RLS multi-tenant, sin alertas en `get_advisors`).
   - Añadidos `POST /api/v1/inventario/productos`, `GET/POST /api/v1/inventario/formas-ingreso` y `PATCH /api/v1/inventario/formas-ingreso/:id/status` con validación Zod y SoD (`60/60` tests).
+- **2026-12-26 · Selector Público de Empresas (`Spec 046` `Implemented`):**
+  - Añadido `GET /api/v1/tenants/public` (`TenantsRepository.listActivePublicTenants`) devolviendo `{ id, slug, nombre }` de empresas activas para el selector SaaS de login.

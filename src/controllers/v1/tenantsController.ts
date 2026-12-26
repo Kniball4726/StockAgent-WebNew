@@ -12,6 +12,17 @@ export interface TenantsControllerDeps {
 
 export function createTenantsController(deps: TenantsControllerDeps) {
   return {
+    async listPublic(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const { status, body } = await forwardJson(`${deps.iamBaseUrl}/tenants/public`, {
+          headers: buildInternalHeaders(deps.internalSecret),
+        });
+        sendJson(res, status, body);
+      } catch (err) {
+        next(err);
+      }
+    },
+
     async list(req: AuthenticatedRequest, res: Response, next: NextFunction) {
       try {
         const { status, body } = await forwardJson(`${deps.iamBaseUrl}/tenants`, {

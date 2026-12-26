@@ -22,6 +22,7 @@ export function createTenantsRouter(deps: TenantsRouterDeps): Router {
   const requireSuperadmin = createAuditedRoleGuard((ev) => deps.auditClient.emit(ev))("superadmin");
   const ctrl = createTenantsController(deps);
 
+  router.get("/public", ctrl.listPublic);
   router.get("/", requireAuth, requireSuperadmin, ctrl.list);
   router.post("/", requireAuth, requireSuperadmin, validateBody(createTenantSchema), ctrl.create);
   router.patch("/:id/status", requireAuth, requireSuperadmin, validateBody(setStatusSchema), ctrl.setStatus);

@@ -50,6 +50,9 @@ export function buildOpenApiSpec(serverUrl = "/"): Record<string, unknown> {
       "/api/v1/auth/users/{id}/status": {
         patch: { summary: "Activar/desactivar usuario con SoD", tags: ["Auth"], security: bearerOrKey, responses: { "200": { description: "Usuario actualizado" } } },
       },
+      "/api/v1/tenants/public": {
+        get: { summary: "Listar empresas activas para selector de login", tags: ["Tenants"], responses: { "200": { description: "Empresas activas" } } },
+      },
       "/api/v1/tenants": {
         get: { summary: "Listar empresas (superadmin)", tags: ["Tenants"], security: bearerOrKey, responses: { "200": { description: "Empresas" } } },
         post: { summary: "Crear empresa y usuario inicial (superadmin)", tags: ["Tenants"], security: bearerOrKey, responses: { "201": { description: "Empresa creada" } } },
